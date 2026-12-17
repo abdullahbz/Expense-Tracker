@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"></head>
+<body>
+<title>Expense Tracker</title>
+<meta name="claude:search" content="A personal expense tracker. Add income and expense entries with a title, amount, category and date, then search, filter, edit or delete them. Shows total income, total expenses and the current balance, plus a bar chart of spending by category. Has a dark mode toggle and works on phone and desktop. Also called a budget tracker or money ledger.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap">
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+        <rect width="34" height="34" rx="9" fill="var(--accent)"></rect>
+        <path d="M10 11h14M10 17h14M10 23h8" stroke="var(--accent-fg)" stroke-width="2.4" stroke-linecap="round" fill="none"></path>
+      </svg>
+      <h1>Expense Tracker</h1>
+    </div>
+    <div class="tools">
+      <label class="sr-only" for="currency">Currency</label>
+      <select class="input" id="currency"></select>
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" title="Toggle dark mode">
+        <svg id="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"></path></svg>
+        <svg id="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="note" id="sample-note" hidden>
+    <span>These are sample entries so you can see how the tracker works.</span>
+    <button class="btn btn-ghost btn-sm" id="remove-samples" type="button">Remove samples</button>
+  </div>
+
+  <section class="summary" aria-label="Summary">
+    <div class="stat stat-income">
+      <span class="label">Total income</span>
+      <span class="value" id="total-income">0.00</span>
+    </div>
+    <div class="stat stat-expense">
+      <span class="label">Total expense</span>
+      <span class="value" id="total-expense">0.00</span>
+    </div>
+    <div class="stat stat-balance" id="balance-card">
+      <span class="label">Current balance</span>
+      <span class="value" id="total-balance">0.00</span>
+      <p class="stat-note" id="balance-note">Income minus expenses</p>
+    </div>
+  </section>
+
+  <main class="layout">
+    <section class="panel form-panel" id="form-panel" aria-labelledby="form-title">
+      <div class="panel-head"><h2 id="form-title">Add entry</h2></div>
+      <form id="entry-form" novalidate>
+        <fieldset>
+          <legend>Type</legend>
+          <div class="seg">
+            <input type="radio" name="type" id="type-expense" value="expense" checked>
+            <label for="type-expense">Expense</label>
+            <input type="radio" name="type" id="type-income" value="income">
+            <label for="type-income">Income</label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="title">Title</label>
+          <input class="input" id="title" name="title" type="text" maxlength="60" placeholder="e.g. Groceries" autocomplete="off">
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="amount">Amount <span id="amount-cur"></span></label>
+            <input class="input" id="amount" name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00">
+          </div>
+          <div class="field">
+            <label for="date">Date</label>
+            <input class="input" id="date" name="date" type="date">
+          </div>
+        </div>
+        <div class="field">
+          <label for="category">Category</label>
+          <select class="input" id="category" name="category"></select>
+        </div>
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <div class="form-actions">
+          <button class="btn btn-primary" id="submit-btn" type="submit">Add entry</button>
+          <button class="btn btn-ghost" id="cancel-edit" type="button" hidden>Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel list-panel" aria-labelledby="list-title">
+      <div class="panel-head">
+        <h2 id="list-title" tabindex="-1">Entries</h2>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="toolbar">
+        <div class="search">
+          <label class="sr-only" for="search">Search entries</label>
+          <input class="input" id="search" type="search" placeholder="Search by title or category" autocomplete="off">
+        </div>
+        <div>
+          <label class="sr-only" for="filter-category">Filter by category</label>
+          <select class="input" id="filter-category"></select>
+        </div>
+        <div>
+          <label class="sr-only" for="filter-type">Filter by type</label>
+          <select class="input" id="filter-type">
+            <option value="all">All types</option>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+        </div>
+      </div>
+      <ul id="entry-list" aria-labelledby="list-title"></ul>
+      <div class="empty" id="empty-state" hidden></div>
+    </section>
+
+    <section class="panel chart-panel" aria-labelledby="chart-title">
+      <div class="panel-head">
+        <h2 id="chart-title">Expenses by category</h2>
+        <span class="chart-total" id="chart-total"></span>
+      </div>
+      <div id="chart"></div>
+    </section>
+  </main>
+
+  <p class="foot">Entries are saved in this browser (localStorage) and stay after a refresh.</p>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
